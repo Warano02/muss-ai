@@ -98,12 +98,9 @@ async function handleMessages(Tayc, messageUpdate, store) {
 
         const deleteM = async () => { try { await Tayc.sendMessage(chatId, { delete: m.key }); } catch { } }
 
-        if (["contactMessage", "contactsArrayMessage"].includes(m?.mtype)) return handleContactDetected(Tayc, m, settings.awc, botContact, markAsRead);
-
         await storeMessage(m, m.fromMe);
 
         if (m.mtype === 'protocolMessage' && m.message?.protocolMessage?.type === 0) return handleMessageRevocation(Tayc, m, botNumber);
-
 
         if (m.message?.protocolMessage?.type === 14) return handleMessageEdit(Tayc, message, botNumber);
 
@@ -160,7 +157,7 @@ async function handleMessages(Tayc, messageUpdate, store) {
 
 
       
-        if (!m.body.startsWith(prefix) && !fromGroup && settings.chatbot === "on") {
+        if (!m.body.startsWith(prefix) && !fromGroup && settings.chatbot === "on" && !m.fromMe ) {
             await handleChatbotResponse(context);
             return;
         }

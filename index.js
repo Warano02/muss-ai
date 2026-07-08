@@ -55,6 +55,7 @@ function generateBotInfoCard({
 }
 const package = require('./package.json')
 const { LOADSETTINGS, GETSETTINGS } = require("./src/lib/myfunc")
+const connectDB = require("./src/config/db/db")
 
 const stngs = LOADSETTINGS()
 
@@ -226,7 +227,7 @@ async function startSilasAi() {
 loadCommands()
 watchCommands()
 startAutoClear()
-
+connectDB()
 startSilasAi().catch(error => {
     console.error('Fatal error:', error)
     process.exit(1)
