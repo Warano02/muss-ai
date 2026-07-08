@@ -1,0 +1,36 @@
+{
+  "name": "silas-ai",
+  "version": "1.0.0",
+  "description": "",
+  "homepage": "https://github.com/Warano02/muss-ai#readme",
+  "bugs": {
+    "url": "https://github.com/Warano02/muss-ai/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Warano02/muss-ai.git"
+  },
+  "license": "ISC",
+  "author": "warano (carineteoi@gmail.com +237689895250)",
+  "type": "commonjs",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "dependencies": {
+    "@whiskeysockets/baileys": "^7.0.0-rc.9",
+    "awesome-phonenumber": "^5.9.0",
+    "axios": "^1.18.1",
+    "chalk": "^4.1.2",
+    "cheerio": "^1.0.0-rc.12",
+    "dotenv": "^17.4.2",
+    "emoji-flags": "^1.3.0",
+    "human-readable": "^0.2.1",
+    "jimp": "^1.6.0",
+    "libphonenumber-js": "^1.13.8",
+    "moment-timezone": "^0.5.43",
+    "node-cache": "^5.1.2",
+    "pino": "^8.21.0",
+    "wa-sticker-formatter": "^4.4.4"
+  }
+}
