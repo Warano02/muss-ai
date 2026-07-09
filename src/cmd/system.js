@@ -18,7 +18,7 @@ module.exports = [
         }
     },
     {
-        command: ["chatbot","agent"],
+        command: ["chatbot", "agent"],
         desc: "Enable or disable the chatbot",
         operate: async ({ reply, args, Settings, settings, saveNewSetting }) => {
             try {
@@ -57,7 +57,7 @@ module.exports = [
         desc: "Set the autoread mode",
         operate: async ({ reply, args, Settings, settings, saveNewSetting }) => {
             try {
-                if (!["all", "group", "private", "pm","off"].includes(args[0])) return reply(`❌ Invalid argument. Please use "all", "group", "private", or "pm".`)
+                if (!["all", "group", "private", "pm", "off"].includes(args[0])) return reply(`❌ Invalid argument. Please use "all", "group", "private", or "pm".`)
                 settings.autoread = args[0]
                 saveNewSetting({ ...Settings, settings })
                 reply(`*✅ Autoread mode set to ${args[0]} successfully !*`);
@@ -86,6 +86,36 @@ module.exports = [
                 saveNewSetting({ ...Settings, settings })
                 reply(`*✅ Mode set to ${args[0]} successfully !*`);
             } catch { }
+        }
+    },
+    {
+        command: ['ping', 'p'],
+        desc: "Test if bot is still connected",
+        operate: async ({ m, Tayc, botname = "Tayc" }) => {
+            const startTime = performance.now();
+
+            try {
+                const sentMessage = await Tayc.sendMessage(m.chat, {
+                    text: "🚬 Pong!",
+                    contextInfo: { quotedMessage: m.message }
+                });
+
+                const endTime = performance.now();
+                const latency = `${(endTime - startTime).toFixed(2)} ms`;
+
+                await Tayc.sendMessage(m.chat, {
+                    text: `*🤞 ${botname} Speed:* ${latency}`,
+                    edit: sentMessage.key,
+                    contextInfo: { quotedMessage: m.message }
+                });
+
+            } catch (error) {
+                console.error('Error sending ping message:', error);
+                await Tayc.sendMessage(m.chat, {
+                    text: 'An error occurred while trying to ping.',
+                    contextInfo: { quotedMessage: m.message }
+                });
+            }
         }
     },
     {
@@ -137,6 +167,80 @@ module.exports = [
                 saveNewSetting({ ...Settings, settings })
                 reply(`*✅ Autoreply status ${args[0] === "on" ? "enabled" : "disabled"} successfully !*`);
             } catch { }
+        }
+    },
+    {
+        command: ['runtime', 'uptime'],
+        desc: "Give a bot uptime",
+        operate: async ({ reply }) => {
+            const botUptime = runtime(process.uptime());
+            reply(`*🖖 ${botUptime}*`);
+        }
+    },
+     {
+        command: ["addsudo", "setsudo"],
+        desc: "allows a user to have full control over your bot",
+        operate: async ({ reply, m, Tayc, Settings, prefix, chatId, botContact, saveNewSetting }) => {
+            const sudo = Settings?.sudo
+            if (m.fromGroup) return reply(`🚨 this command is only avaible in private chat `)
+            if (botContact + "@s.whatsapp.net" === chatId) return reply(`😅 ${Tayc.user.name} you are already a owner of the bot, please type the command directly to the chat of the user that you wanna add as sudo.`)
+            if (sudo.includes(chatId)) return reply(`❌ User @${chatId.split('@')[0]} is already sudo`, [chatId])
+            sudo.push(chatId)
+            Settings.sudo = sudo
+            saveNewSetting({ ...Settings })
+            reply(`@${chatId.split("@")[0]} has been add as sudo ✅. You can type ${prefix}sudolist to view all the sudo of your bot ${Tayc.user.name}`, [chatId])
+        }
+    },
+    {
+        command: ["sudolist", "listsudo"],
+        desc: "List all the user that have total controle your bot",
+        operate: async ({ reply, Tayc, Settings }) => {
+            const sudo = Settings.sudo
+            if (!sudo.length) return reply("*Only you have a control of your bot for now.*")
+            if (sudo.length === 1) return reply(`Your sudo is @${sudo[0].split('@')[0]}.`, sudo)
+            reply(`Here is list of all your sudo ${Tayc.user.name}:\n\n${sudo.map(e => "- @" + e.split("@")[0]).join("\n")}.\n\n> *©️ ${new Date().getFullYear()} Tayc Bot, Powered by Warano.*`, sudo)
+        }
+    },
+    {
+        command: ["delsudo", "removesudo"],
+        desc: "Remove total control of the bot to add user",
+        operate: async ({ reply, m, Tayc, Settings, prefix, chatId, botContact, saveNewSetting }) => {
+            let /**@type Array */ sudo = Settings?.sudo
+            if (m.fromGroup) return reply(`🚨 this command is only avaible in private chat `)
+            if (botContact + "@s.whatsapp.net" === chatId) return reply(`😅 ${Tayc.user.name} you are already a owner of the bot an you can't remove yourself, please type the command directly to the chat of the user that you wanna remove as sudo.`)
+            if (!sudo.includes(chatId)) return reply(`❌ User @${chatId.split('@')[0]} is not a sudo sudo`, [chatId])
+            sudo = sudo.filter(e => e !== chatId)
+            Settings.sudo = sudo
+            saveNewSetting({ ...Settings })
+            reply(`@${chatId.split("@")[0]} has been remove from your bot sudo successfully ✅`, [chatId])
+        }
+    },
+       {
+        command: ["setstickercmd", "setstikerscmd", "sscmd"],
+        desc: "Allow you to set stickers as a command.",
+        operate: ({ quoted, reply, text, cmd }) => {
+            if (!quoted || quoted.mtype !== "stickerMessage") return reply(`❌Reply to a sticker using *${cmd}*`)
+            if (!text) return reply(`† Please provide the command you want to set. \nExp: *${cmd} vv*`)
+            const cmds = getCommands()
+            let tab = []
+            cmds.forEach(e => { tab = [...tab, ...e.command] })
+            if (!tab.includes(text.trim())) return reply(`❌Command *${text}* doesn't exist yet!`)
+            StickerDB.set(quoted.sticker, text.trim())
+            const test = StickerDB.get(quoted?.sticker)
+
+            return reply(test ? `🙂‍↔️This sticker will now execute *${text}* command` : `✅Your sticker has been successfully set to execute *${text}* command !`)
+
+        }
+    },
+    {
+        command: ["delstickercmd", "delstikerscmd", "dscmd"],
+        desc: "Allow you to delete stickers that you have set  as a command.",
+        operate: ({ quoted, reply, cmd }) => {
+            if (!quoted || quoted.mtype !== "stickerMessage") return reply(`❌Reply to a sticker using *${cmd}*`)
+            const l = StickerDB.all().map(e => e.hash)
+            if (!l.includes(quoted?.sticker)) return reply(`ĭ *You haven't set this sticker as an command*`)
+            StickerDB.delete(quoted.sticker)
+            reply("🖖 *Your stickers command has been successffully revock*")
         }
     },
     {
