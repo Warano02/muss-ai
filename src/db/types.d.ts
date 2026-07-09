@@ -123,7 +123,7 @@ export type BotCommandContext = {
   isBotAdmin: boolean;
   isOwner: boolean;
   isBotUser: boolean;
-  simulatePresence: (jid: string, duration?: number) => Promise<void>;
+  simulatePresence: (type: "recording" | "composing", duration?: number) => Promise<void>;
   botNumber: string;
   prefix: string;
   from: string;

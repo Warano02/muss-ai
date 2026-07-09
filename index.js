@@ -233,12 +233,6 @@ startSilasAi().catch(error => {
     process.exit(1)
 })
 
-
-
-
-
-
-
 process.on('uncaughtException', (err) => {
     console.error('Uncaught Exception:', err)
 })

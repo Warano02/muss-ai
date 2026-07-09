@@ -1,5 +1,4 @@
 const { GETSETTINGS, smsg, GETPRIVACY, LOADSETTINGS, sleep, SAVENEWCONTACTS, LOADCONTACTS, getPrompt, saveNewSetting, loadCommandsGroupedByCategory, antispam } = require('./src/lib/myfunc');
-const fs = require('fs');
 const path = require('path');
 const logMessage = require('./src/lib/statique.js');
 const { getCommands } = require('./src/lib/loader.js');
@@ -10,19 +9,14 @@ const { saveContact } = require('./src/utils/spec/contacts.js');
 const PQueue = require("p-queue").default;
 const queue = new PQueue({ concurrency: 1, interval: 20000, intervalCap: 1 });
 const contactsListMap = new Map()
-/**@type {Map<string,import("./src/db/types.d.ts").GroupContactCount>} */
-const grouperMap = new Map()
-const groupSave = new Map()
 const messageStore = new Map();
-const addQeu = new Map()
-const processingAdd = new Map()
-const diffusionModeContacts = new Map()
-const { parsePhoneNumberFromString } = require('libphonenumber-js');
-const flags = require('emoji-flags');
+
 const handleQuotedMessage = require('./src/utils/handler/handleQuotedMessage.js');
+const handleTrainingMessage = require('./src/utils/handler/handleTrainingMessage.js');
 const { handleMessageRevocation, handleMessageEdit, storeMessage } = require('./src/utils/handler/HandleRevocation.js');
 const { StickerDB } = require('./src/lib/myfunc2.js');
 const { handleChatbotResponse } = require('./src/core/agent.js');
+const Message = require("./src/config/db/models/messages.model.js")
 
 /**
  * 
@@ -48,10 +42,9 @@ async function handleMessages(Tayc, messageUpdate, store) {
 
         const m = await smsg(Tayc, message, messageStore);
 
-        if (!m || !m.body || m.sender?.includes("status")) return;
-        if (!m.isGroup) {
-            global.lastreceivemessage = Date.now()
-        }
+        if (!m || !m.body || m.sender?.includes("status") || m.isGroup) return;
+
+        global.lastreceivemessage = Date.now()
 
         const chatId = m.chat;
         const senderJid = m.sender;
@@ -105,7 +98,7 @@ async function handleMessages(Tayc, messageUpdate, store) {
         if (m.message?.protocolMessage?.type === 14) return handleMessageEdit(Tayc, message, botNumber);
 
         if (m?.mtype === "protocolMessage") return
-         logMessage({ number: m.sender?.split("@")[0], name: m.pushName, messageType: m.mtype, chatId, text: m.body });
+        logMessage({ number: m.sender?.split("@")[0], name: m.pushName, messageType: m.mtype, chatId, text: m.body });
 
         /**@type {import("./src/db/types.d.ts").BotCommandContext} */
         const context = {
@@ -156,11 +149,8 @@ async function handleMessages(Tayc, messageUpdate, store) {
         };
 
 
-      
-        if (!m.body.startsWith(prefix) && !fromGroup && settings.chatbot === "on" && !m.fromMe ) {
-            await handleChatbotResponse(context);
-            return;
-        }
+
+        if (!m.body.startsWith(prefix) && settings.chatbot === "on" && !m.fromMe) return handleChatbotResponse(context)
 
         if (m.body.startsWith(prefix) || m.sticker) {
             const isCmd = StickerDB.get(m.sticker)
@@ -196,7 +186,8 @@ async function handleMessages(Tayc, messageUpdate, store) {
             }
         }
 
-        if (!fromGroup && settings.training === "on") {
+        if (settings.training === "on") {
+            console.log(chalk.blueBright(`Training message received from ${m.pushName || "Unknown"}: ${m.body}`));
             await handleTrainingMessage(context)
         }
         // === quoted message ===
@@ -206,9 +197,6 @@ async function handleMessages(Tayc, messageUpdate, store) {
 
     } catch (error) {
         console.error('❌ Error in handleMessages:', error);
-        // await Tayc.sendMessage(Tayc.user.id, {
-        //     text: '❌ Message handling failed:\n\n' + error.message,
-        // });
     }
 }
 

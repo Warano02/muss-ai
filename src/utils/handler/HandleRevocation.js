@@ -86,10 +86,7 @@ async function storeMessage(message, isUser) {
         });
 
         const canSave = !["newsletter", "broadcast"].includes(message.key.remoteJidAlt)
-        if (config.chatbot === "on" && m?.conversation && canSave) {
-            addToGlobalHistory(message.key.remoteJidAlt, isUser ? "bot" : "client", content)
-        }
-
+       
     } catch (err) {
         console.error('storeMessage error:', err);
     }
