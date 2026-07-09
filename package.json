@@ -25,6 +25,7 @@
     "cheerio": "^1.0.0-rc.12",
     "dotenv": "^17.4.2",
     "emoji-flags": "^1.3.0",
+    "groq-sdk": "^1.3.0",
     "human-readable": "^0.2.1",
     "jimp": "^1.6.0",
     "libphonenumber-js": "^1.13.8",
